@@ -8042,6 +8042,11 @@ jobs:
           r = r.replace('#ifndef __WATCOMC__\n#ifndef __i386\n#ifndef __m68k', '#if 1 // C version (no assembly on this platform)\n#if 1\n#if 1')
           open(path, 'w', encoding='latin-1').write(r)
 
+          # --- z_zone.c: block sizes were not rounded (DOS does not care): every block after an odd-sized one was
+          # misaligned, and armv7 faults on unaligned ldm/ldrd. Keep all zone blocks 4-byte aligned.
+          edit('z_zone.c', [('\tsize += sizeof(memblock_t);\t// account for size of block header',
+                             '\tsize = (size + 3) & ~3;\t// keep every block 4-byte aligned (armv7 faults otherwise)\n\tsize += sizeof(memblock_t);\t// account for size of block header')])
+
           # --- h2_main.c ----------------------------------------------------------------------------------
           path = os.path.join(ROOT, 'h2_main.c')
           d = open(path, encoding='latin-1').read()
